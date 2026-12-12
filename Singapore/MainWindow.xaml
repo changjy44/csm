@@ -1,0 +1,56 @@
+<dx:ThemedWindow xmlns:mvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dx="http://schemas.devexpress.com/winfx/2008/xaml/core"
+    xmlns:esri="http://schemas.esri.com/arcgis/runtime/2013"
+    xmlns:local="clr-namespace:Singapore"
+    Title="Singapore | Offline map" Width="1150" Height="760"
+    MinWidth="480" MinHeight="320" WindowStartupLocation="CenterScreen">
+    <dx:ThemedWindow.DataContext>
+        <local:MapViewModel />
+    </dx:ThemedWindow.DataContext>
+    <mvvm:Interaction.Behaviors>
+        <mvvm:CurrentWindowService/>
+        <mvvm:EventToCommand EventName="Loaded" Command="{Binding OpenCommand}"/>
+        <mvvm:EventToCommand EventName="Closed" Command="{Binding CleanupCommand}"/>
+    </mvvm:Interaction.Behaviors>
+    <dx:ThemedWindow.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseCommand}"/>
+    </dx:ThemedWindow.InputBindings>
+    <Grid Background="#EDF2F5">
+        <esri:MapView Map="{Binding Map, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}" />
+        <Border Background="White" CornerRadius="8" Padding="28" Margin="20"
+                MaxWidth="440" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Map}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock Text="Singapore.mmpk" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding Status}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                <dx:SimpleButton Content="Retry" Command="{Binding OpenCommand}"
+                                 HorizontalAlignment="Left" Padding="18,5" Margin="0,16,0,0">
+                    <dx:SimpleButton.Style>
+                        <Style TargetType="dx:SimpleButton">
+                            <Style.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </dx:SimpleButton.Style>
+                </dx:SimpleButton>
+            </StackPanel>
+        </Border>
+        <dx:SimpleButton Content="&#x2715;  Close" Command="{Binding CloseCommand}"
+                         HorizontalAlignment="Right" VerticalAlignment="Top"
+                         Margin="16" Padding="14,7" ToolTip="Close window (Esc)"
+                         AutomationProperties.Name="Close window"/>
+    </Grid>
+</dx:ThemedWindow>
