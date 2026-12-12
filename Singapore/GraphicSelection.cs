@@ -1,16 +1,26 @@
+using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Geometry;
+using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
 
 namespace Singapore;
 
-public sealed class GraphicSelection
+public sealed class GraphicSelection : BindableBase
 {
+    private PointStyleViewModel? pointStyle;
+    public PointStyleViewModel? PointStyle
+    {
+        get => pointStyle;
+        private set => SetProperty(ref pointStyle, value, nameof(PointStyle));
+    }
+
     private Graphic? selected;
     private Geometry? original;
     private MapPoint? origin;
 
     internal void Clear()
     {
+        PointStyle = null;
         if (selected != null) selected.IsSelected = false;
         selected = null;
         original = null;
@@ -25,6 +35,8 @@ public sealed class GraphicSelection
         original = geometry;
         selected = graphic;
         selected.IsSelected = true;
+        if (geometry is MapPoint && graphic.Symbol is SimpleMarkerSymbol marker)
+            PointStyle = new PointStyleViewModel(marker);
     }
 
     internal void Move(MapPoint location)

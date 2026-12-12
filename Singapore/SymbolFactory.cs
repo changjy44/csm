@@ -17,8 +17,10 @@ internal sealed class SymbolFactory(GraphicStyles? styles)
         ? Color.FromArgb(rgb & 255, (rgb >> 8) & 255, (rgb >> 16) & 255)
         : fallback;
 
+    internal const double DipsPerPoint = 96.0 / 72.0;
+
     private static double Dips(double? points, double fallback) =>
-        points is > 0 ? points.Value * 96 / 72 : fallback;
+        points is > 0 ? points.Value * DipsPerPoint : fallback;
 
     private bool Named(string name) => string.Equals(preset?.Name, name, StringComparison.OrdinalIgnoreCase);
 
@@ -40,8 +42,7 @@ internal sealed class SymbolFactory(GraphicStyles? styles)
             Dips(FillData?.Size, 14))
         {
             Angle = angle,
-            Outline = LineData != null ? Stroke(Color.Black, 1) :
-                basic == null ? new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.White, 2) : null
+            Outline = LineData != null ? Stroke(Color.Black, 1) : null
         };
     }
 
