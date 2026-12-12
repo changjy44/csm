@@ -6,16 +6,19 @@ namespace Singapore;
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Mode { Idle, Point, EnterText, PlaceText }
+    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline }
     private Mode mode;
     private string label = "";
 
     internal GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
+    internal PolylineDraft Draft { get; }
+    public bool Drawing => mode == Mode.Polyline;
     public bool Active => mode != Mode.Idle;
     public bool Editing => mode == Mode.EnterText;
     public string Instruction => mode switch
     {
         Mode.Point => "Click the map to add a point.",
+        Mode.Polyline => "Left-click to add vertices. Right-click to finish. Press Esc to discard.",
         Mode.EnterText => "What text should appear on the map?",
         Mode.PlaceText => $"Click the map to place \"{Label}\".",
         _ => ""
@@ -32,6 +35,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     }
 
     public DelegateCommand AddPointCommand { get; }
+    public DelegateCommand AddPolylineCommand { get; }
     public DelegateCommand AddTextCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
@@ -39,6 +43,8 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     public AnnotationViewModel()
     {
+        Draft = new PolylineDraft(Overlay);
+        AddPolylineCommand = new DelegateCommand(() => ChangeMode(Mode.Polyline));
         AddPointCommand = new DelegateCommand(() => ChangeMode(Mode.Point));
         AddTextCommand = new DelegateCommand(() => ChangeMode(Mode.EnterText));
         ConfirmCommand = new DelegateCommand(() => ChangeMode(Mode.PlaceText),
@@ -47,9 +53,17 @@ public sealed class AnnotationViewModel : ViewModelBase
         TapCommand = new DelegateCommand<GeoViewInputEventArgs>(Place);
     }
 
+    internal void FinishPolyline()
+    {
+        if (!Drawing || !Draft.TryFinish()) return;
+        ChangeMode(Mode.Idle);
+    }
+
     private void ChangeMode(Mode next)
     {
+        if (Drawing) Draft.Clear();
         mode = next;
+        RaisePropertyChanged(nameof(Drawing));
         if (next != Mode.PlaceText) Label = "";
         RaisePropertyChanged(nameof(Active));
         RaisePropertyChanged(nameof(Editing));

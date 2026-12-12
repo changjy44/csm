@@ -23,6 +23,7 @@
     <Grid Background="#EDF2F5">
         <esri:MapView Map="{Binding Map, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
             <mvvm:Interaction.Behaviors>
+                <local:PolylineInputBehavior Annotations="{Binding Annotations}"/>
                 <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.TapCommand}"
                                      PassEventArgsToCommand="True"/>
             </mvvm:Interaction.Behaviors>
@@ -42,6 +43,7 @@
                 <StackPanel Orientation="Horizontal">
                     <dx:SimpleButton Content="Add point" Command="{Binding AddPointCommand}" Padding="14,7"/>
                     <dx:SimpleButton Content="Add text" Command="{Binding AddTextCommand}" Padding="14,7" Margin="6,0,0,0"/>
+                    <dx:SimpleButton Content="Add polyline" Command="{Binding AddPolylineCommand}" Padding="10,7" Margin="6,0,0,0"/>
                 </StackPanel>
                 <StackPanel Visibility="{Binding Active, Converter={StaticResource VisibleIf}}" Width="278">
                     <TextBlock Text="{Binding Instruction}" TextWrapping="Wrap" Margin="2,10,2,8" Foreground="#203040"/>
