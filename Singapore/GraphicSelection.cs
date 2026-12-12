@@ -7,11 +7,11 @@ namespace Singapore;
 
 public sealed class GraphicSelection : BindableBase
 {
-    private PointStyleViewModel? pointStyle;
-    public PointStyleViewModel? PointStyle
+    private SymbolStyleViewModel? styleEditor;
+    public SymbolStyleViewModel? StyleEditor
     {
-        get => pointStyle;
-        private set => SetProperty(ref pointStyle, value, nameof(PointStyle));
+        get => styleEditor;
+        private set => SetProperty(ref styleEditor, value, nameof(StyleEditor));
     }
 
     private Graphic? selected;
@@ -20,7 +20,7 @@ public sealed class GraphicSelection : BindableBase
 
     internal void Clear()
     {
-        PointStyle = null;
+        StyleEditor = null;
         if (selected != null) selected.IsSelected = false;
         selected = null;
         original = null;
@@ -36,7 +36,9 @@ public sealed class GraphicSelection : BindableBase
         selected = graphic;
         selected.IsSelected = true;
         if (geometry is MapPoint && graphic.Symbol is SimpleMarkerSymbol marker)
-            PointStyle = new PointStyleViewModel(marker);
+            StyleEditor = new PointStyleViewModel(marker);
+        else if (geometry is MapPoint && graphic.Symbol is TextSymbol text)
+            StyleEditor = new TextStyleViewModel(text);
     }
 
     internal void Move(MapPoint location)
@@ -47,3 +49,4 @@ public sealed class GraphicSelection : BindableBase
         selected.Geometry = GeometryEngine.Move(original, current.X - origin.X, current.Y - origin.Y);
     }
 }
+

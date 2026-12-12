@@ -32,7 +32,7 @@ internal sealed class SymbolFactory(GraphicStyles? styles)
             var text = new TextSymbol(basic!.Text!, Decode(FillData?.ColorCode, Color.Black),
                 Dips(FillData?.Size, 16), HorizontalAlignment.Center, VerticalAlignment.Middle)
             { Angle = angle, HaloColor = Color.FromArgb(210, Color.White), HaloWidth = 1.5 };
-            if (Named("Country 1")) text.FontFamily = "Times New Roman";
+            text.FontFamily = Named("Country 1") ? "Times New Roman" : "Arial";
             return text;
         }
 
@@ -73,4 +73,5 @@ internal sealed class SymbolFactory(GraphicStyles? styles)
             Stroke(Color.FromArgb(0, 90, 145), 3));
     }
 }
+
 
