@@ -1,4 +1,5 @@
 using DevExpress.Mvvm;
+using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.UI;
 using Esri.ArcGISRuntime.UI.Controls;
 
@@ -6,12 +7,14 @@ namespace Singapore;
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand }
+    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand, Circle }
     private Mode mode;
     private string label = "";
 
     internal GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
     internal PolylineDraft Draft { get; }
+    internal CircleDraft Circle { get; }
+    internal bool DrawingCircle => mode == Mode.Circle;
     public bool Drawing => mode == Mode.Polyline;
     public bool Freehand => mode == Mode.Freehand;
     public bool Active => mode != Mode.Idle;
@@ -19,6 +22,8 @@ public sealed class AnnotationViewModel : ViewModelBase
     public string Instruction => mode switch
     {
         Mode.Point => "Click the map to add a point.",
+        Mode.Circle when Circle.HasCenter => "Move to set the radius. Click to finish or press Esc to discard.",
+        Mode.Circle => "Click the map to set the center. Press Esc to cancel.",
         Mode.Freehand => "Hold the left mouse button and drag to draw. Release to finish or press Esc to discard.",
         Mode.Polyline => "Left-click to add vertices. Right-click to finish. Press Esc to discard.",
         Mode.EnterText => "What text should appear on the map?",
@@ -39,6 +44,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     public DelegateCommand AddPointCommand { get; }
     public DelegateCommand AddPolylineCommand { get; }
     public DelegateCommand FreehandCommand { get; }
+    public DelegateCommand CircleCommand { get; }
     public DelegateCommand AddTextCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
@@ -47,6 +53,8 @@ public sealed class AnnotationViewModel : ViewModelBase
     public AnnotationViewModel()
     {
         Draft = new PolylineDraft(Overlay);
+        Circle = new CircleDraft(Overlay);
+        CircleCommand = new DelegateCommand(() => ChangeMode(Mode.Circle));
         AddPolylineCommand = new DelegateCommand(() => ChangeMode(Mode.Polyline));
         FreehandCommand = new DelegateCommand(() => ChangeMode(Mode.Freehand));
         AddPointCommand = new DelegateCommand(() => ChangeMode(Mode.Point));
@@ -64,8 +72,16 @@ public sealed class AnnotationViewModel : ViewModelBase
         ChangeMode(Mode.Idle);
     }
 
+    internal void ClickCircle(MapPoint point)
+    {
+        if (!DrawingCircle) return;
+        if (Circle.Click(point)) ChangeMode(Mode.Idle);
+        else RaisePropertyChanged(nameof(Instruction));
+    }
+
     private void ChangeMode(Mode next)
     {
+        if (DrawingCircle) Circle.Clear();
         if (Drawing || Freehand) Draft.Clear();
         mode = next;
         RaisePropertyChanged(nameof(Drawing));

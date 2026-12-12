@@ -57,6 +57,13 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
 
     private void OnDown(object sender, MouseButtonEventArgs e)
     {
+        if (Annotations is { DrawingCircle: true } circle && e.ChangedButton == MouseButton.Left)
+        {
+            e.Handled = true;
+            if (AssociatedObject.ScreenToLocation(e.GetPosition(AssociatedObject)) is { } point)
+                circle.ClickCircle(point);
+            return;
+        }
         if (Freehand && e.ChangedButton == MouseButton.Left)
         {
             e.Handled = true;
@@ -80,6 +87,11 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
 
     private void OnMove(object sender, MouseEventArgs e)
     {
+        if (Annotations is { DrawingCircle: true, Circle.HasCenter: true } circle)
+        {
+            circle.Circle.Preview(AssociatedObject.ScreenToLocation(e.GetPosition(AssociatedObject)));
+            return;
+        }
         if (tracing && e.LeftButton == MouseButtonState.Pressed)
         {
             e.Handled = true;

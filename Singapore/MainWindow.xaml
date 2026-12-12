@@ -29,7 +29,7 @@
             </mvvm:Interaction.Behaviors>
         </esri:MapView>
         <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,120,16"
-                Background="White" Padding="8" CornerRadius="6" MaxWidth="455">
+                Background="White" Padding="8" CornerRadius="6" MaxWidth="560">
             <Border.Style>
                 <Style TargetType="Border">
                     <Style.Triggers>
@@ -45,6 +45,7 @@
                     <dx:SimpleButton Content="Add text" Command="{Binding AddTextCommand}" Padding="14,7" Margin="6,0,0,0"/>
                     <dx:SimpleButton Content="Add polyline" Command="{Binding AddPolylineCommand}" Padding="10,7" Margin="6,0,0,0"/>
                     <dx:SimpleButton Content="Draw freehand" Command="{Binding FreehandCommand}" Padding="10,7" Margin="6,0,0,0"/>
+                    <dx:SimpleButton Content="Draw circle" Command="{Binding CircleCommand}" Padding="10,7" Margin="6,0,0,0"/>
                 </WrapPanel>
                 <StackPanel Visibility="{Binding Active, Converter={StaticResource VisibleIf}}" Width="278">
                     <TextBlock Text="{Binding Instruction}" TextWrapping="Wrap" Margin="2,10,2,8" Foreground="#203040"/>
