@@ -8,7 +8,9 @@ namespace Singapore;
 
 internal static class StoreReader
 {
-    public static StoreGeometry[] Read(string path)
+    private static readonly JsonSerializerOptions StyleOptions = new() { PropertyNameCaseInsensitive = true };
+
+    public static StoreItem[] Read(string path)
     {
         using var file = File.OpenRead(path);
         using var json = JsonDocument.Parse(file);
@@ -16,7 +18,7 @@ internal static class StoreReader
             .Select(ParseRecord).ToArray();
     }
 
-    private static StoreGeometry ParseRecord(JsonElement item, int index)
+    private static StoreItem ParseRecord(JsonElement item, int index)
     {
         try
         {
@@ -24,13 +26,16 @@ internal static class StoreReader
             var root = XElement.Parse(xml ?? throw new InvalidDataException("Missing XML."));
             var sr = Child(root, "SpatialReference");
             int wkid = (int)(sr.Element("LatestWKID") ?? Child(sr, "WKID"));
-            return root.Name.LocalName switch
+            StoreGeometry geometry = root.Name.LocalName switch
             {
                 "PointN" => new StorePoint(wkid, Position(root)),
                 "PolygonN" => new StorePolygon(wkid, Parts(root, "Ring")),
                 "PolylineN" => new StorePolyline(wkid, Parts(root, "Path")),
                 _ => throw new NotSupportedException($"Unsupported geometry {root.Name}.")
             };
+            var styles = item.TryGetProperty("GraphicStyles", out var value)
+                ? value.Deserialize<GraphicStyles>(StyleOptions) : null;
+            return new StoreItem(geometry, styles);
         }
         catch (Exception ex)
         {
@@ -91,3 +96,4 @@ internal static class StoreReader
         }
     }
 }
+

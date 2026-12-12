@@ -1,16 +1,17 @@
 using System;
-using System.Drawing;
+
 using System.Linq;
 using Esri.ArcGISRuntime.Geometry;
-using Esri.ArcGISRuntime.Symbology;
+
 using Esri.ArcGISRuntime.UI;
 
 namespace Singapore;
 
 internal static class GraphicFactory
 {
-    public static Graphic Create(StoreGeometry source)
+    public static Graphic Create(StoreItem item)
     {
+        var source = item.Geometry;
         var sr = SpatialReference.Create(source.Wkid);
         MapPoint Point(XY p) => new(p.X, p.Y, sr);
         Segment ConvertSegment(StoreSegment segment) => segment switch
@@ -23,23 +24,15 @@ internal static class GraphicFactory
         };
         Part PartOf(StoreSegment[] segments) => new(segments.Select(ConvertSegment), sr);
 
+        var style = new SymbolFactory(item.Styles);
         return source switch
         {
-            StorePoint p => new Graphic(Point(p.Position),
-                new SimpleMarkerSymbol(SimpleMarkerSymbolStyle.Circle, Color.Crimson, 14)
-                { Outline = Stroke(Color.White, 2) }) { ZIndex = 2 },
-            StorePolyline l => new Graphic(new Polyline(l.Paths.Select(PartOf), sr),
-                Stroke(Color.DarkViolet, 4)) { ZIndex = 1 },
-            StorePolygon p => new Graphic(new Polygon(p.Rings.Select(PartOf), sr),
-                new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.FromArgb(85, 0, 155, 210),
-                    Stroke(Color.FromArgb(0, 90, 145), 3))),
+            StorePoint p => new Graphic(Point(p.Position), style.Point()) { ZIndex = style.HasText ? 3 : 2 },
+            StorePolyline l => new Graphic(new Polyline(l.Paths.Select(PartOf), sr), style.Line()) { ZIndex = 1 },
+            StorePolygon p => new Graphic(new Polygon(p.Rings.Select(PartOf), sr), style.Fill()),
             _ => throw new NotSupportedException()
         };
     }
-
-    private static SimpleLineSymbol Stroke(Color color, double width) =>
-        new(SimpleLineSymbolStyle.Solid, color, width);
-
     private static EllipticArcSegment Ellipse(FullEllipse e, MapPoint center)
     {
         // Undo rotation and minor-axis scaling to recover the parametric start angle and radius.
@@ -51,3 +44,4 @@ internal static class GraphicFactory
             center.SpatialReference);
     }
 }
+
