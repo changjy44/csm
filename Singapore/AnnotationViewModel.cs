@@ -6,18 +6,20 @@ namespace Singapore;
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline }
+    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand }
     private Mode mode;
     private string label = "";
 
     internal GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
     internal PolylineDraft Draft { get; }
     public bool Drawing => mode == Mode.Polyline;
+    public bool Freehand => mode == Mode.Freehand;
     public bool Active => mode != Mode.Idle;
     public bool Editing => mode == Mode.EnterText;
     public string Instruction => mode switch
     {
         Mode.Point => "Click the map to add a point.",
+        Mode.Freehand => "Hold the left mouse button and drag to draw. Release to finish or press Esc to discard.",
         Mode.Polyline => "Left-click to add vertices. Right-click to finish. Press Esc to discard.",
         Mode.EnterText => "What text should appear on the map?",
         Mode.PlaceText => $"Click the map to place \"{Label}\".",
@@ -36,6 +38,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     public DelegateCommand AddPointCommand { get; }
     public DelegateCommand AddPolylineCommand { get; }
+    public DelegateCommand FreehandCommand { get; }
     public DelegateCommand AddTextCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
@@ -45,6 +48,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     {
         Draft = new PolylineDraft(Overlay);
         AddPolylineCommand = new DelegateCommand(() => ChangeMode(Mode.Polyline));
+        FreehandCommand = new DelegateCommand(() => ChangeMode(Mode.Freehand));
         AddPointCommand = new DelegateCommand(() => ChangeMode(Mode.Point));
         AddTextCommand = new DelegateCommand(() => ChangeMode(Mode.EnterText));
         ConfirmCommand = new DelegateCommand(() => ChangeMode(Mode.PlaceText),
@@ -55,15 +59,17 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     internal void FinishPolyline()
     {
-        if (!Drawing || !Draft.TryFinish()) return;
+        if (!Drawing && !Freehand) return;
+        if (!Draft.TryFinish() && Drawing) return;
         ChangeMode(Mode.Idle);
     }
 
     private void ChangeMode(Mode next)
     {
-        if (Drawing) Draft.Clear();
+        if (Drawing || Freehand) Draft.Clear();
         mode = next;
         RaisePropertyChanged(nameof(Drawing));
+        RaisePropertyChanged(nameof(Freehand));
         if (next != Mode.PlaceText) Label = "";
         RaisePropertyChanged(nameof(Active));
         RaisePropertyChanged(nameof(Editing));

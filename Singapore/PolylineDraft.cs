@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Drawing;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Symbology;
@@ -8,7 +7,8 @@ namespace Singapore;
 
 internal sealed class PolylineDraft(GraphicsOverlay overlay)
 {
-    private readonly List<MapPoint> vertices = new();
+    private PolylineBuilder? builder;
+    private MapPoint? last;
     private readonly Graphic anchor = new()
     {
         Symbol = new SimpleMarkerSymbol(SimpleMarkerSymbolStyle.Circle, Color.White, 8),
@@ -23,18 +23,21 @@ internal sealed class PolylineDraft(GraphicsOverlay overlay)
 
     public void Add(MapPoint point)
     {
-        if (vertices.Count > 0 && SameLocation(vertices[^1], point)) return;
-        vertices.Add(point);
+        if (last != null && SameLocation(last, point)) return;
+        bool first = last == null;
+        builder ??= new PolylineBuilder(point.SpatialReference);
+        builder.AddPoint(point);
+        last = point;
         anchor.Geometry = point;
         preview.Geometry = null;
-        if (vertices.Count == 1)
+        if (first)
         {
             overlay.Graphics.Add(anchor);
             overlay.Graphics.Add(preview);
             return;
         }
 
-        var path = new Polyline(vertices);
+        var path = builder.ToGeometry();
         if (line == null)
         {
             line = new Graphic(path, new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.Gold, 3));
@@ -46,9 +49,9 @@ internal sealed class PolylineDraft(GraphicsOverlay overlay)
     // Mouse movement updates only the temporary segment, never the committed vertices.
     public void Preview(MapPoint? point)
     {
-        if (vertices.Count == 0) return;
-        preview.Geometry = point == null || SameLocation(vertices[^1], point)
-            ? null : new Polyline(new[] { vertices[^1], point });
+        if (last == null) return;
+        preview.Geometry = point == null || SameLocation(last, point)
+            ? null : new Polyline(new[] { last, point });
     }
 
     private static bool SameLocation(MapPoint a, MapPoint b) => a.X == b.X && a.Y == b.Y;
@@ -63,11 +66,12 @@ internal sealed class PolylineDraft(GraphicsOverlay overlay)
 
     public void Clear()
     {
-        if (vertices.Count == 0) return;
+        if (last == null) return;
         overlay.Graphics.Remove(anchor);
         overlay.Graphics.Remove(preview);
         if (line != null) overlay.Graphics.Remove(line);
         line = null;
-        vertices.Clear();
+        last = null;
+        builder = null;
     }
 }
