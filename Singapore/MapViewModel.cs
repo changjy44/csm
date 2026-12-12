@@ -32,12 +32,19 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
     public DelegateCommand CloseCommand { get; }
     public DelegateCommand CleanupCommand { get; }
     public GraphicsOverlayCollection Overlays { get; } = new();
+    public AnnotationViewModel Annotations { get; } = new();
+    public DelegateCommand EscapeCommand { get; }
 
     public MapViewModel()
     {
         OpenCommand = new AsyncCommand(OpenAsync, () => !disposed && Map is null);
         CloseCommand = new DelegateCommand(() => GetService<ICurrentWindowService>().Close());
         CleanupCommand = new DelegateCommand(Dispose);
+        EscapeCommand = new DelegateCommand(() =>
+        {
+            if (Annotations.Active) Annotations.CancelCommand.Execute(null);
+            else CloseCommand.Execute(null);
+        });
     }
 
     private async Task OpenAsync()
@@ -75,6 +82,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
                     Math.Max(bounds.Width * 1.3, 1), Math.Max(bounds.Height * 1.3, 1)));
             }
             Overlays.Add(overlay);
+            Overlays.Add(Annotations.Overlay);
             // Keep the package open while the view reads its layers.
             package = candidate;
             candidate = null;

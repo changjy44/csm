@@ -15,10 +15,51 @@
         <mvvm:EventToCommand EventName="Closed" Command="{Binding CleanupCommand}"/>
     </mvvm:Interaction.Behaviors>
     <dx:ThemedWindow.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding EscapeCommand}"/>
     </dx:ThemedWindow.InputBindings>
+    <dx:ThemedWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIf"/>
+    </dx:ThemedWindow.Resources>
     <Grid Background="#EDF2F5">
-        <esri:MapView Map="{Binding Map, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}" />
+        <esri:MapView Map="{Binding Map, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
+            <mvvm:Interaction.Behaviors>
+                <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.TapCommand}"
+                                     PassEventArgsToCommand="True"/>
+            </mvvm:Interaction.Behaviors>
+        </esri:MapView>
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,120,16"
+                Background="White" Padding="8" CornerRadius="6" MaxWidth="335">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Map}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel DataContext="{Binding Annotations}">
+                <StackPanel Orientation="Horizontal">
+                    <dx:SimpleButton Content="Add point" Command="{Binding AddPointCommand}" Padding="14,7"/>
+                    <dx:SimpleButton Content="Add text" Command="{Binding AddTextCommand}" Padding="14,7" Margin="6,0,0,0"/>
+                </StackPanel>
+                <StackPanel Visibility="{Binding Active, Converter={StaticResource VisibleIf}}" Width="278">
+                    <TextBlock Text="{Binding Instruction}" TextWrapping="Wrap" Margin="2,10,2,8" Foreground="#203040"/>
+                    <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Padding="6"
+                             AutomationProperties.Name="Map label" Margin="0,0,0,8"
+                             Visibility="{Binding Editing, Converter={StaticResource VisibleIf}}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding ConfirmCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <StackPanel Orientation="Horizontal">
+                        <dx:SimpleButton Content="Choose location" Command="{Binding ConfirmCommand}" Padding="10,5"
+                                         Visibility="{Binding Editing, Converter={StaticResource VisibleIf}}" Margin="0,0,6,0"/>
+                        <dx:SimpleButton Content="Cancel" Command="{Binding CancelCommand}" Padding="10,5"/>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
         <Border Background="White" CornerRadius="8" Padding="28" Margin="20"
                 MaxWidth="440" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Border.Style>
@@ -54,3 +95,4 @@
                          AutomationProperties.Name="Close window"/>
     </Grid>
 </dx:ThemedWindow>
+
