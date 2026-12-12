@@ -24,6 +24,7 @@
         <esri:MapView Map="{Binding Map, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
             <mvvm:Interaction.Behaviors>
                 <local:PolylineInputBehavior Annotations="{Binding Annotations}" Freehand="{Binding Annotations.Freehand}"/>
+                <local:SelectionBehavior Selection="{Binding Annotations.Selection}"/>
                 <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.TapCommand}"
                                      PassEventArgsToCommand="True"/>
             </mvvm:Interaction.Behaviors>
@@ -47,6 +48,7 @@
                     <dx:SimpleButton Content="Draw freehand" Command="{Binding FreehandCommand}" Padding="10,7" Margin="6,0,0,0"/>
                     <dx:SimpleButton Content="Draw circle" Command="{Binding CircleCommand}" Padding="10,7" Margin="6,0,0,0"/>
                     <dx:SimpleButton Content="Draw polygon" Command="{Binding PolygonCommand}" Padding="10,7" Margin="6,0,0,0"/>
+                    <dx:SimpleButton Content="Select" Command="{Binding SelectCommand}" Padding="10,7" Margin="6,0,0,0"/>
                 </WrapPanel>
                 <StackPanel Visibility="{Binding Active, Converter={StaticResource VisibleIf}}" Width="278">
                     <TextBlock Text="{Binding Instruction}" TextWrapping="Wrap" Margin="2,10,2,8" Foreground="#203040"/>

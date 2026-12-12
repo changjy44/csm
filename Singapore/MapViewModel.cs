@@ -101,6 +101,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         disposed = true;
+        Annotations.CancelCommand.Execute(null);
         Map = null;
         Overlays.Clear();
         package?.Close();

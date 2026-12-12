@@ -7,11 +7,12 @@ namespace Singapore;
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand, Circle, Polygon }
+    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand, Circle, Polygon, Select }
     private Mode mode;
     private string label = "";
 
     internal GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
+    public GraphicSelection? Selection { get; private set; }
     private readonly PolylineDraft line;
     private readonly PolygonDraft polygon;
     internal IVertexDraft Draft => mode == Mode.Polygon ? polygon : line;
@@ -24,6 +25,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     public string Instruction => mode switch
     {
         Mode.Point => "Click the map to add a point.",
+        Mode.Select => "Click a graphic to highlight it. Drag to move it. Press Esc to exit.",
         Mode.Circle when Circle.HasCenter => "Move to set the radius. Click to finish or press Esc to discard.",
         Mode.Circle => "Click the map to set the center. Press Esc to cancel.",
         Mode.Freehand => "Hold the left mouse button and drag to draw. Release to finish or press Esc to discard.",
@@ -49,6 +51,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     public DelegateCommand FreehandCommand { get; }
     public DelegateCommand CircleCommand { get; }
     public DelegateCommand PolygonCommand { get; }
+    public DelegateCommand SelectCommand { get; }
     public DelegateCommand AddTextCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
@@ -58,6 +61,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     {
         line = new PolylineDraft(Overlay);
         polygon = new PolygonDraft(Overlay);
+        SelectCommand = new DelegateCommand(() => ChangeMode(Mode.Select));
         PolygonCommand = new DelegateCommand(() => ChangeMode(Mode.Polygon));
         Circle = new CircleDraft(Overlay);
         CircleCommand = new DelegateCommand(() => ChangeMode(Mode.Circle));
@@ -87,6 +91,12 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     private void ChangeMode(Mode next)
     {
+        if (Selection != null || next == Mode.Select)
+        {
+            Selection?.Clear();
+            Selection = next == Mode.Select ? new GraphicSelection() : null;
+            RaisePropertyChanged(nameof(Selection));
+        }
         if (DrawingCircle) Circle.Clear();
         if (Drawing || Freehand) Draft.Clear();
         mode = next;
