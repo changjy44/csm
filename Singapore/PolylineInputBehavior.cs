@@ -80,7 +80,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
                 break;
             case MouseButton.Right:
                 e.Handled = true;
-                model.FinishPolyline();
+                model.FinishPath();
                 break;
         }
     }
@@ -135,7 +135,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
         e.Handled = true;
         Append(e.GetPosition(AssociatedObject));
         ReleaseStroke();
-        Annotations?.FinishPolyline();
+        Annotations?.FinishPath();
     }
 
     private void ReleaseStroke()

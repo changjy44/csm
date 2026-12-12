@@ -5,7 +5,15 @@ using Esri.ArcGISRuntime.UI;
 
 namespace Singapore;
 
-internal sealed class PolylineDraft(GraphicsOverlay overlay)
+internal interface IVertexDraft
+{
+    void Add(MapPoint point);
+    void Preview(MapPoint? point);
+    bool TryFinish();
+    void Clear();
+}
+
+internal sealed class PolylineDraft(GraphicsOverlay overlay) : IVertexDraft
 {
     private PolylineBuilder? builder;
     private MapPoint? last;

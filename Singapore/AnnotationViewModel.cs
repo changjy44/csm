@@ -7,15 +7,17 @@ namespace Singapore;
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand, Circle }
+    private enum Mode { Idle, Point, EnterText, PlaceText, Polyline, Freehand, Circle, Polygon }
     private Mode mode;
     private string label = "";
 
     internal GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
-    internal PolylineDraft Draft { get; }
+    private readonly PolylineDraft line;
+    private readonly PolygonDraft polygon;
+    internal IVertexDraft Draft => mode == Mode.Polygon ? polygon : line;
     internal CircleDraft Circle { get; }
     internal bool DrawingCircle => mode == Mode.Circle;
-    public bool Drawing => mode == Mode.Polyline;
+    public bool Drawing => mode is Mode.Polyline or Mode.Polygon;
     public bool Freehand => mode == Mode.Freehand;
     public bool Active => mode != Mode.Idle;
     public bool Editing => mode == Mode.EnterText;
@@ -26,6 +28,7 @@ public sealed class AnnotationViewModel : ViewModelBase
         Mode.Circle => "Click the map to set the center. Press Esc to cancel.",
         Mode.Freehand => "Hold the left mouse button and drag to draw. Release to finish or press Esc to discard.",
         Mode.Polyline => "Left-click to add vertices. Right-click to finish. Press Esc to discard.",
+        Mode.Polygon => "Left-click to add at least three vertices. Right-click to close the polygon. Press Esc to discard.",
         Mode.EnterText => "What text should appear on the map?",
         Mode.PlaceText => $"Click the map to place \"{Label}\".",
         _ => ""
@@ -45,6 +48,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     public DelegateCommand AddPolylineCommand { get; }
     public DelegateCommand FreehandCommand { get; }
     public DelegateCommand CircleCommand { get; }
+    public DelegateCommand PolygonCommand { get; }
     public DelegateCommand AddTextCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
@@ -52,7 +56,9 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     public AnnotationViewModel()
     {
-        Draft = new PolylineDraft(Overlay);
+        line = new PolylineDraft(Overlay);
+        polygon = new PolygonDraft(Overlay);
+        PolygonCommand = new DelegateCommand(() => ChangeMode(Mode.Polygon));
         Circle = new CircleDraft(Overlay);
         CircleCommand = new DelegateCommand(() => ChangeMode(Mode.Circle));
         AddPolylineCommand = new DelegateCommand(() => ChangeMode(Mode.Polyline));
@@ -65,7 +71,7 @@ public sealed class AnnotationViewModel : ViewModelBase
         TapCommand = new DelegateCommand<GeoViewInputEventArgs>(Place);
     }
 
-    internal void FinishPolyline()
+    internal void FinishPath()
     {
         if (!Drawing && !Freehand) return;
         if (!Draft.TryFinish() && Drawing) return;
